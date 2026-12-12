@@ -1,7 +1,7 @@
 # Windows Time & Battery Widget — Product and Technical Specification
 
 **Status:** Draft for implementation  
-**Version:** 0.2  
+**Version:** 0.3  
 **Last updated:** December 12, 2026  
 **Target platform:** Windows 10 and Windows 11, x64 and Arm64 where practical
 
@@ -173,9 +173,11 @@ When the last unplug event occurred on another day, include a short date. When n
 
 ### FR-4: Startup and single instance
 
-- Offer **Start when I sign in**, enabled during first-run setup with a clear opt-out.
+- Offer **Start when I sign in** in Settings, disabled by default until the user enables it.
+- Implement sign-in startup per user without administrator rights. The installed executable path must be quoted correctly and updated after an upgrade.
 - Run as a single instance per Windows user.
-- A second launch should activate settings or briefly reveal the existing widget, then exit.
+- A second launch should briefly reveal the existing widget, then exit without starting duplicate timers or event subscriptions.
+- Single-instance coordination must not prevent another Windows user from running their own independent instance.
 - Normal operation must not require administrator rights or a Windows service.
 
 ### FR-5: Settings
@@ -188,6 +190,7 @@ Provide a small settings window accessible from a notification-area icon or widg
 - widget position reset;
 - light, dark, or follow-system theme;
 - optional 12/24-hour time format; and
+- a simple 31-day history list;
 - concise **What is counted?** and **Privacy** explanations.
 
 Settings that change time semantics apply prospectively and must not rewrite historical totals.
@@ -195,7 +198,9 @@ Settings that change time semantics apply prospectively and must not rewrite his
 ### FR-6: Local history
 
 - Retain daily totals for 31 days to support recovery and future display improvements.
-- The first release does not require a history chart or parent dashboard.
+- Show a plain newest-first list containing date and total active screen time; a chart and parent dashboard are not required.
+- Complete the preceding day's record at local midnight and prune records older than the most recent 31 local dates.
+- If the application was not running at midnight, archive the saved prior-day total on next launch before starting the new day.
 - Provide **Delete local history** with confirmation. Preserve appearance settings but reset totals and the last-unplug record.
 
 ### FR-7: Countdown timer and expired alert
@@ -211,6 +216,24 @@ Settings that change time semantics apply prospectively and must not rewrite his
 - Do not allow Escape, the temporary-widget shortcut, focus loss, clicking outside, or elapsed time to dismiss the expired alert.
 - Do not play repeating sound by default. A future optional one-time sound may be added only with a visible setting and accessible alternative.
 - While the expired alert is active, a normal application-exit command should explain that locking or sleeping ends the session instead of silently closing the alert. This does not include forced process termination.
+
+### FR-8: Position persistence
+
+- Save the widget's device-independent left/top coordinates after a completed move, not continuously for every drag pixel.
+- Restore the saved position at startup when it intersects a current monitor work area.
+- If the monitor was removed, resolution changed, scaling changed, or the coordinates are invalid, move the widget fully inside the nearest/primary work area.
+- **Reset widget position** in Settings places the widget in the lower-right area of the primary work area with a comfortable margin.
+- Position storage is per Windows user. Version 1 may store one preferred position rather than a distinct position for every monitor topology.
+
+### FR-9: Installer and upgrades
+
+- Produce a signed-ready, per-user Windows installer for x64; add Arm64 once validated on Arm64 hardware.
+- Install under the user's local application directory without an elevation prompt.
+- Include the .NET Desktop Runtime by publishing self-contained, unless measured package size leads to a documented framework-dependent decision.
+- Create Start menu and uninstall entries; a desktop shortcut is optional and disabled by default.
+- Upgrades must preserve `%LOCALAPPDATA%\TimeWidget` settings/history and replace application files safely.
+- Uninstall must remove application files and startup registration. It should preserve local history by default and offer an explicit option to remove user data where supported by the installer technology.
+- Installer builds must be reproducible from a checked-in PowerShell script and installer definition. Code signing credentials are supplied only by the release environment and are never stored in the repository.
 
 ## 6. Privacy and security
 
@@ -284,6 +307,8 @@ state.json
 
 Write to a temporary file in the same directory, flush, then atomically replace the prior file. Keep one recoverable backup. Persist UTC timestamps in ISO 8601 round-trip format and durations as integer seconds. Reject or safely migrate unknown schema versions; never silently discard readable user history.
 
+`settings.json` contains preferences and the widget position. `state.json` contains today's total, up to 31 completed daily totals, last-unplug data, and recoverable timer state. Startup registration is stored in the current user's Windows startup configuration and must be reconciled with the displayed setting.
+
 ### 7.6 UI update cadence
 
 - Update displayed active times once per second while the widget is visible.
@@ -319,6 +344,8 @@ The application must behave safely when:
 - daylight-saving time starts or ends;
 - the application crashes during a write;
 - the selected hotkey is unavailable;
+- a second process starts while the first is initializing;
+- startup registration points to an older installation path;
 - a monitor is removed or display scaling changes;
 - Explorer restarts;
 - multiple user sessions exist;
@@ -367,6 +394,13 @@ If the charger was unplugged while the application was not running, the applicat
 22. Ctrl+Alt+Delete, Windows lock/sleep commands, the taskbar, and assistive technology remain usable while the expired alert is present.
 23. Cancelling or replacing an active timer requires confirmation.
 24. Restarting the app after an unexpected crash in the same active Windows session does not extend or silently discard an active/expired timer.
+25. Enabling **Start when I sign in** creates per-user startup registration for the current executable; disabling it removes that registration.
+26. Launching the executable twice results in one running instance, and the second launch reveals the existing widget.
+27. Moving the widget, restarting, and reopening restores it to the saved visible position within display-scaling tolerance.
+28. A saved position from a disconnected monitor is corrected into the primary work area on the next launch.
+29. Settings changes persist across restart; changing the idle threshold applies prospectively without rewriting recorded totals.
+30. The history view shows at most 31 newest-first daily totals, correctly archives midnight/launch rollovers, and deletes history only after confirmation.
+31. The x64 installer installs and uninstalls without administrator rights, supports an in-place upgrade, preserves user data during upgrade, and removes startup registration during uninstall.
 
 ## 12. Testing strategy
 
@@ -382,6 +416,8 @@ Use a fake wall clock and fake monotonic clock to test:
 - charger transition rules, including unknown states;
 - countdown start, replacement, cancellation, expiry, crash recovery, and session-ending transitions; and
 - wall-clock changes that occur during a monotonic countdown.
+- 31-day history rollover, ordering, pruning, and deletion; and
+- settings schema defaults and migration.
 
 ### Integration and manual tests
 
@@ -393,6 +429,7 @@ Use a fake wall clock and fake monotonic clock to test:
 - Exercise sleep, hibernate, lock, Fast User Switching, and app termination.
 - Run accessibility checks with Windows High Contrast, 200% text scale, keyboard navigation, and Narrator or NVDA.
 - Record CPU, memory, disk, startup, and battery-impact measurements from a Release build.
+- Test concurrent launches, startup enable/disable, position recovery after monitor removal, installer upgrade, and uninstall.
 
 ## 13. Delivery milestones
 
@@ -400,8 +437,9 @@ Use a fake wall clock and fake monotonic clock to test:
 2. **Desktop widget:** WPF UI, desktop-level behavior, positioning, and accessibility labels.
 3. **Windows integration:** global shortcut, temporary foreground state, session events, and power state.
 4. **Countdown timer:** timer entry, active countdown, persistent expiry alert, recovery, and session-ending behavior.
-5. **Persistence and settings:** versioned local state, startup option, and privacy explanation.
-6. **Hardening:** edge-case testing, installer, performance measurements, and accessibility verification.
+5. **Persistence and settings:** versioned local state, 31-day history, position persistence, startup option, and privacy explanation.
+6. **Packaging:** repeatable self-contained publish and per-user installer with upgrade/uninstall behavior.
+7. **Hardening:** edge-case testing, performance measurements, accessibility verification, and signing-ready release output.
 
 ## 14. Open product decisions
 
@@ -411,7 +449,6 @@ These choices do not block a first prototype but should be confirmed before fina
 - Whether the default idle threshold should remain five minutes.
 - Whether the default shortcut should remain Ctrl+Alt+T.
 - Whether the timer should offer an optional one-time sound (default remains silent).
-- Whether daily history should be visible to the child in a later version.
 - Whether settings should be freely accessible or protected by a parent-controlled Windows account boundary. Version 1 should not add a PIN without a clear need.
 
 ## 15. Technology references

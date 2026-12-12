@@ -17,4 +17,6 @@ internal sealed record PersistedAppState
     public DateTimeOffset? TimerDeadlineUtc { get; init; }
 
     public int? TimerWindowsSessionId { get; init; }
+
+    public IReadOnlyList<DailyHistoryRecord> History { get; init; } = [];
 }

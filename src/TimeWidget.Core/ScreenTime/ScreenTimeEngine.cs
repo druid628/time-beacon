@@ -6,7 +6,7 @@ namespace TimeWidget.Core.ScreenTime;
 /// </summary>
 public sealed class ScreenTimeEngine
 {
-    private readonly TimeSpan _idleThreshold;
+    private TimeSpan _idleThreshold;
     private DateOnly _day;
     private TimeSpan _today;
     private TimeSpan _session;
@@ -92,4 +92,16 @@ public sealed class ScreenTimeEngine
     }
 
     public ScreenTimeSnapshot Snapshot() => new(_day, _today, _session, _wasActive);
+
+    public void ChangeIdleThreshold(TimeSpan idleThreshold)
+    {
+        if (idleThreshold < TimeSpan.FromMinutes(1) || idleThreshold > TimeSpan.FromMinutes(30))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(idleThreshold),
+                "The idle threshold must be between 1 and 30 minutes.");
+        }
+
+        _idleThreshold = idleThreshold;
+    }
 }
