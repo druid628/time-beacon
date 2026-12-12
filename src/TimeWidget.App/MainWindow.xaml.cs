@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using TimeWidget.App.Persistence;
 using TimeWidget.Core.Countdown;
+using TimeWidget.Core.History;
 using TimeWidget.Core.Power;
 using TimeWidget.Core.ScreenTime;
 
@@ -20,7 +21,6 @@ public partial class MainWindow : Window
     private const int WmHotkey = 0x0312;
     private const uint ModAlt = 0x0001;
     private const uint ModControl = 0x0002;
-    private const uint VkT = 0x54;
     private static readonly nint HwndBottom = 1;
     private static readonly nint HwndTopmost = -1;
     private const uint SwpNoActivate = 0x0010;
@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     private readonly ScreenTimeEngine _screenTime;
     private readonly CountdownTimer _countdown = new();
     private readonly AppStateStore _stateStore = new();
+    private readonly AppSettingsStore _settingsStore = new();
+    private readonly DailyHistoryLedger _history;
     private TimeSpan _lastMonotonicElapsed;
     private PowerSnapshot? _previousPower;
     private UnplugRecord? _lastUnplug;
@@ -45,6 +47,8 @@ public partial class MainWindow : Window
     private DateTimeOffset _lastSaveUtc;
     private DateTimeOffset? _countdownDeadlineUtc;
     private TimeSpan? _countdownOriginalDuration;
+    private AppSettings _settings;
+    private uint? _registeredHotkeyKey;
 
     public MainWindow()
     {
@@ -52,12 +56,27 @@ public partial class MainWindow : Window
 
         var today = DateOnly.FromDateTime(DateTime.Now);
         var persisted = _stateStore.Load();
+        _history = new DailyHistoryLedger(persisted.History);
+        if (persisted.Day != default && persisted.Day != today && persisted.TodaySeconds > 0)
+        {
+            ArchiveDay(persisted.Day, TimeSpan.FromSeconds(persisted.TodaySeconds));
+        }
+
+        PruneHistory(today);
+
+        _settings = _settingsStore.Load();
+        StartupManager.SetEnabled(_settings.StartWithWindows);
+        _settings = _settings with { StartWithWindows = StartupManager.IsEnabled() };
+        ApplyTheme();
         var initialToday = persisted.Day == today
             ? TimeSpan.FromSeconds(Math.Max(0, persisted.TodaySeconds))
             : TimeSpan.Zero;
         _lastUnplug = persisted.LastUnplug;
 
-        _screenTime = new ScreenTimeEngine(today, TimeSpan.FromMinutes(5), initialToday);
+        _screenTime = new ScreenTimeEngine(
+            today,
+            TimeSpan.FromMinutes(_settings.IdleThresholdMinutes),
+            initialToday);
 
         _tickTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -93,6 +112,7 @@ public partial class MainWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         _tickTimer.Start();
+        RestorePosition();
         ObserveState();
         if (_countdown.Snapshot.Status == CountdownStatus.Expired)
         {
@@ -107,11 +127,29 @@ public partial class MainWindow : Window
         _source = HwndSource.FromHwnd(handle);
         _source.AddHook(WindowProcedure);
 
-        if (RegisterHotKey(handle, HotkeyId, ModControl | ModAlt, VkT) == 0)
+        RegisterConfiguredHotkey(handle, showError: true);
+    }
+
+    private void RegisterConfiguredHotkey(nint handle, bool showError)
+    {
+        if (_registeredHotkeyKey is not null)
+        {
+            UnregisterHotKey(handle, HotkeyId);
+            _registeredHotkeyKey = null;
+        }
+
+        var virtualKey = _settings.ShortcutKey[0];
+        if (RegisterHotKey(handle, HotkeyId, ModControl | ModAlt, virtualKey) != 0)
+        {
+            _registeredHotkeyKey = virtualKey;
+            return;
+        }
+
+        if (showError)
         {
             MessageBox.Show(
                 this,
-                "Ctrl+Alt+T is already being used by another application. " +
+                $"Ctrl+Alt+{_settings.ShortcutKey} is already being used by another application. " +
                 "The widget will still work, but the shortcut is unavailable.",
                 "Shortcut unavailable",
                 MessageBoxButton.OK,
@@ -147,11 +185,19 @@ public partial class MainWindow : Window
         var delta = currentElapsed - _lastMonotonicElapsed;
         _lastMonotonicElapsed = currentElapsed;
 
+        var localDay = DateOnly.FromDateTime(DateTime.Now);
+        var before = _screenTime.Snapshot();
         var snapshot = _screenTime.Observe(
-            DateOnly.FromDateTime(DateTime.Now),
+            localDay,
             delta,
             WindowsSystemMonitor.GetIdleDuration(),
             _sessionAvailable);
+
+        if (before.Day != snapshot.Day)
+        {
+            ArchiveDay(before.Day, before.Today);
+            PruneHistory(snapshot.Day);
+        }
 
         _countdown.Advance(delta);
         ObservePower();
@@ -178,7 +224,7 @@ public partial class MainWindow : Window
         BatteryText.Text = FormatPower(power);
         UnpluggedText.Text = _lastUnplug is null
             ? "Not recorded yet"
-            : $"{_lastUnplug.ObservedAtUtc.ToLocalTime():t} at {_lastUnplug.BatteryPercentage}%";
+            : $"{FormatTime(_lastUnplug.ObservedAtUtc.ToLocalTime())} at {_lastUnplug.BatteryPercentage}%";
     }
 
     private void Render(ScreenTimeSnapshot screenTime)
@@ -198,6 +244,8 @@ public partial class MainWindow : Window
         CancelTimerButton.Visibility = timer.Status == CountdownStatus.Running
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ShortcutHelpText.Text =
+            $"Press Ctrl+Alt+{_settings.ShortcutKey} to check this widget from anywhere.";
     }
 
     private void OnPresetTimerClick(object sender, RoutedEventArgs e)
@@ -370,6 +418,8 @@ public partial class MainWindow : Window
         _temporaryDisplayTimer.Start();
     }
 
+    internal void RevealFromSecondInstance() => ShowTemporarily();
+
     private void ReturnToDesktopLevel()
     {
         _temporaryDisplayTimer.Stop();
@@ -419,11 +469,136 @@ public partial class MainWindow : Window
         try
         {
             DragMove();
+            SaveWidgetPosition();
         }
         catch (InvalidOperationException)
         {
             // DragMove requires a held primary mouse button; keyboard activation is ignored.
         }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        var window = new SettingsWindow(_settings, _history.Entries)
+        {
+            Owner = this
+        };
+
+        if (window.ShowDialog() != true || window.UpdatedSettings is not AppSettings updated)
+        {
+            return;
+        }
+
+        _settings = updated with
+        {
+            WidgetLeft = _settings.WidgetLeft,
+            WidgetTop = _settings.WidgetTop
+        };
+
+        StartupManager.SetEnabled(_settings.StartWithWindows);
+        _settings = _settings with { StartWithWindows = StartupManager.IsEnabled() };
+        _screenTime.ChangeIdleThreshold(TimeSpan.FromMinutes(_settings.IdleThresholdMinutes));
+        ApplyTheme();
+
+        var handle = new WindowInteropHelper(this).Handle;
+        RegisterConfiguredHotkey(handle, showError: true);
+
+        if (window.DeleteHistoryRequested)
+        {
+            _history.Clear();
+            _lastUnplug = null;
+            _screenTime.ClearRecordedTime();
+        }
+
+        if (window.ResetPositionRequested)
+        {
+            ResetPosition();
+        }
+
+        SaveSettings();
+        SaveState();
+        Render(_screenTime.Snapshot());
+        ObservePower();
+    }
+
+    private void RestorePosition()
+    {
+        if (_settings.WidgetLeft is not double left || _settings.WidgetTop is not double top)
+        {
+            ResetPosition();
+            return;
+        }
+
+        var workArea = SystemParameters.WorkArea;
+        var maximumLeft = Math.Max(workArea.Left, workArea.Right - ActualWidth);
+        var maximumTop = Math.Max(workArea.Top, workArea.Bottom - ActualHeight);
+        Left = Math.Clamp(left, workArea.Left, maximumLeft);
+        Top = Math.Clamp(top, workArea.Top, maximumTop);
+    }
+
+    private void ResetPosition()
+    {
+        var workArea = SystemParameters.WorkArea;
+        Left = Math.Max(workArea.Left, workArea.Right - ActualWidth - 24);
+        Top = Math.Max(workArea.Top, workArea.Bottom - ActualHeight - 24);
+        SaveWidgetPosition();
+    }
+
+    private void SaveWidgetPosition()
+    {
+        _settings = _settings with { WidgetLeft = Left, WidgetTop = Top };
+        SaveSettings();
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            _settingsStore.Save(_settings);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            // Keep the widget usable if the user's profile is temporarily read-only.
+        }
+    }
+
+    private void ApplyTheme()
+    {
+        var theme = _settings.Theme;
+        if (theme == "System")
+        {
+            using var personalization = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            theme = personalization?.GetValue("AppsUseLightTheme") is 0 ? "Dark" : "Light";
+        }
+
+        var dark = theme == "Dark";
+        SetBrush("SurfaceBrush", dark ? "#FF202124" : "#FFF7F4EE");
+        SetBrush("ContentBrush", dark ? "#FFF1F3F4" : "#FF202124");
+        SetBrush("MutedBrush", dark ? "#FFBDC1C6" : "#FF5F6368");
+        SetBrush("AccentBrush", dark ? "#FF8AB4D5" : "#FF315B7D");
+    }
+
+    private static void SetBrush(string resourceKey, string color)
+    {
+        var parsed = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color);
+        Application.Current.Resources[resourceKey] = new System.Windows.Media.SolidColorBrush(parsed);
+    }
+
+    private void ArchiveDay(DateOnly day, TimeSpan total)
+    {
+        if (total <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        _history.Archive(day, total);
+    }
+
+    private void PruneHistory(DateOnly today)
+    {
+        _history.Prune(today);
     }
 
     private void SaveState()
@@ -443,7 +618,8 @@ public partial class MainWindow : Window
                 TimerDeadlineUtc = timerActive ? _countdownDeadlineUtc : null,
                 TimerWindowsSessionId = timerActive
                     ? Process.GetCurrentProcess().SessionId
-                    : null
+                    : null,
+                History = _history.Entries.ToArray()
             });
             _lastSaveUtc = DateTimeOffset.UtcNow;
         }
@@ -480,6 +656,9 @@ public partial class MainWindow : Window
             : power.IsOnExternalPower ? "Plugged in" : "On battery";
         return $"{percentage}% · {state}";
     }
+
+    private string FormatTime(DateTimeOffset value) =>
+        value.ToString(_settings.Use24HourTime ? "HH:mm" : "t", CultureInfo.CurrentCulture);
 
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial int RegisterHotKey(nint window, int id, uint modifiers, uint virtualKey);

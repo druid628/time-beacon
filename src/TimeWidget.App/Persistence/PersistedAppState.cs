@@ -1,4 +1,5 @@
 using TimeWidget.Core.Power;
+using TimeWidget.Core.History;
 
 namespace TimeWidget.App.Persistence;
 
@@ -18,5 +19,5 @@ internal sealed record PersistedAppState
 
     public int? TimerWindowsSessionId { get; init; }
 
-    public IReadOnlyList<DailyHistoryRecord> History { get; init; } = [];
+    public IReadOnlyList<DailyTotal> History { get; init; } = [];
 }

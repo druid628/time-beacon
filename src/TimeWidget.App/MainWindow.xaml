@@ -14,7 +14,7 @@
   <Border Margin="12"
           Padding="22"
           CornerRadius="22"
-          Background="{StaticResource SurfaceBrush}"
+          Background="{DynamicResource SurfaceBrush}"
           BorderBrush="#28315B7D"
           BorderThickness="1"
           MouseLeftButtonDown="OnWidgetMouseLeftButtonDown">
@@ -24,10 +24,16 @@
     <StackPanel>
       <DockPanel Margin="0,0,0,18">
         <TextBlock Text="MY TIME"
-                   Foreground="{StaticResource AccentBrush}"
+                   Foreground="{DynamicResource AccentBrush}"
                    FontWeight="SemiBold"
                    FontSize="14"
                    VerticalAlignment="Center" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Settings"
+                MinHeight="32"
+                Padding="10,2"
+                ToolTip="Open settings and recent history"
+                Click="OnSettingsClick" />
         <Button x:Name="MoveButton"
                 DockPanel.Dock="Right"
                 HorizontalAlignment="Right"
@@ -36,14 +42,15 @@
                 Content="Move"
                 ToolTip="Drag the widget to a new place"
                 Click="OnMoveClick" />
+        </StackPanel>
       </DockPanel>
 
       <TextBlock Text="Screen time today"
-                 Foreground="{StaticResource MutedBrush}"
+                 Foreground="{DynamicResource MutedBrush}"
                  FontSize="14" />
       <TextBlock x:Name="TodayText"
                  Text="0m"
-                 Foreground="{StaticResource ContentBrush}"
+                 Foreground="{DynamicResource ContentBrush}"
                  FontSize="34"
                  FontWeight="SemiBold"
                  AutomationProperties.Name="Screen time today" />
@@ -55,7 +62,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0">
           <TextBlock Text="This session"
-                     Foreground="{StaticResource MutedBrush}" />
+                     Foreground="{DynamicResource MutedBrush}" />
           <TextBlock x:Name="SessionText"
                      Text="0m"
                      FontSize="22"
@@ -64,7 +71,7 @@
         </StackPanel>
         <StackPanel Grid.Column="1">
           <TextBlock Text="Battery"
-                     Foreground="{StaticResource MutedBrush}" />
+                     Foreground="{DynamicResource MutedBrush}" />
           <TextBlock x:Name="BatteryText"
                      Text="Checking…"
                      FontSize="18"
@@ -75,7 +82,7 @@
 
       <TextBlock Text="Last unplugged"
                  Margin="0,16,0,0"
-                 Foreground="{StaticResource MutedBrush}" />
+                 Foreground="{DynamicResource MutedBrush}" />
       <TextBlock x:Name="UnpluggedText"
                  Text="Not recorded yet"
                  FontSize="16"
@@ -86,7 +93,7 @@
       <DockPanel>
         <StackPanel>
           <TextBlock Text="Timer"
-                     Foreground="{StaticResource MutedBrush}" />
+                     Foreground="{DynamicResource MutedBrush}" />
           <TextBlock x:Name="TimerText"
                      Text="No timer set"
                      FontSize="26"
@@ -124,10 +131,11 @@
                  AutomationProperties.Name="Custom timer minutes" />
       </DockPanel>
 
-      <TextBlock Margin="0,12,0,0"
+      <TextBlock x:Name="ShortcutHelpText"
+                 Margin="0,12,0,0"
                  Text="Press Ctrl+Alt+T to check this widget from anywhere."
                  TextWrapping="Wrap"
-                 Foreground="{StaticResource MutedBrush}"
+                 Foreground="{DynamicResource MutedBrush}"
                  FontSize="13" />
     </StackPanel>
   </Border>

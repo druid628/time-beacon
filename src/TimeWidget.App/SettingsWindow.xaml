@@ -1,0 +1,114 @@
+<Window x:Class="TimeWidget.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Time Widget settings"
+        Width="520"
+        Height="650"
+        MinWidth="460"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+  <DockPanel Margin="24">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+      <Button Content="Cancel" IsCancel="True" />
+      <Button Content="Save changes" IsDefault="True" Click="OnSaveClick" />
+    </StackPanel>
+
+    <TabControl>
+      <TabItem Header="Settings">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="18">
+            <TextBlock Text="Settings" FontSize="28" FontWeight="SemiBold" />
+            <TextBlock Margin="0,6,0,20"
+                       Text="Choose how the widget behaves on this Windows account."
+                       Foreground="#FF5F6368" />
+
+            <CheckBox x:Name="StartWithWindowsCheckBox"
+                      Content="Start when I sign in to Windows"
+                      MinHeight="36" />
+
+            <TextBlock Margin="0,16,0,6" Text="Idle threshold" FontWeight="SemiBold" />
+            <ComboBox x:Name="IdleThresholdComboBox" MinHeight="38" SelectedValuePath="Tag">
+              <ComboBoxItem Content="1 minute" Tag="1" />
+              <ComboBoxItem Content="5 minutes" Tag="5" />
+              <ComboBoxItem Content="10 minutes" Tag="10" />
+              <ComboBoxItem Content="15 minutes" Tag="15" />
+              <ComboBoxItem Content="30 minutes" Tag="30" />
+            </ComboBox>
+            <TextBlock Margin="0,5,0,0"
+                       Text="Screen time pauses after this long without keyboard, mouse, touch, or pen input."
+                       TextWrapping="Wrap"
+                       Foreground="#FF5F6368" />
+
+            <TextBlock Margin="0,16,0,6" Text="Show-widget shortcut" FontWeight="SemiBold" />
+            <ComboBox x:Name="ShortcutComboBox" MinHeight="38" SelectedValuePath="Tag">
+              <ComboBoxItem Content="Ctrl+Alt+T" Tag="T" />
+              <ComboBoxItem Content="Ctrl+Alt+Y" Tag="Y" />
+              <ComboBoxItem Content="Ctrl+Alt+W" Tag="W" />
+            </ComboBox>
+
+            <TextBlock Margin="0,16,0,6" Text="Appearance" FontWeight="SemiBold" />
+            <ComboBox x:Name="ThemeComboBox" MinHeight="38" SelectedValuePath="Tag">
+              <ComboBoxItem Content="Follow Windows" Tag="System" />
+              <ComboBoxItem Content="Light" Tag="Light" />
+              <ComboBoxItem Content="Dark" Tag="Dark" />
+            </ComboBox>
+            <CheckBox x:Name="Use24HourCheckBox"
+                      Margin="0,12,0,0"
+                      Content="Use 24-hour times"
+                      MinHeight="36" />
+
+            <Button Margin="0,20,0,0"
+                    HorizontalAlignment="Left"
+                    Content="Reset widget position"
+                    Click="OnResetPositionClick" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="History">
+        <Grid Margin="18">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock Text="Recent screen time" FontSize="28" FontWeight="SemiBold" />
+            <TextBlock Margin="0,6,0,16"
+                       Text="Daily active-screen totals stored only on this computer."
+                       Foreground="#FF5F6368" />
+          </StackPanel>
+          <ListView x:Name="HistoryList" Grid.Row="1" AutomationProperties.Name="Daily screen-time history">
+            <ListView.View>
+              <GridView>
+                <GridViewColumn Header="Date" Width="220" DisplayMemberBinding="{Binding DayText}" />
+                <GridViewColumn Header="Active time" Width="160" DisplayMemberBinding="{Binding DurationText}" />
+              </GridView>
+            </ListView.View>
+          </ListView>
+          <Button Grid.Row="2"
+                  Margin="0,16,0,0"
+                  HorizontalAlignment="Left"
+                  Content="Delete local history"
+                  Click="OnDeleteHistoryClick" />
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="About &amp; privacy">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="18">
+            <TextBlock Text="What is counted?" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock Margin="0,10,0,20"
+                       Text="Screen time counts while Windows is unlocked, awake, and you have recently used the keyboard, mouse, touch screen, or pen. It pauses after the selected idle threshold."
+                       TextWrapping="Wrap" FontSize="15" />
+            <TextBlock Text="Privacy" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock Margin="0,10,0,0"
+                       Text="Everything stays on this computer. The widget does not record websites, apps, window titles, typed words, screenshots, or messages, and it does not send information over the internet."
+                       TextWrapping="Wrap" FontSize="15" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

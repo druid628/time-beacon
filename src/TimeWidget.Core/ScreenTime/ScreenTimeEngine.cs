@@ -104,4 +104,11 @@ public sealed class ScreenTimeEngine
 
         _idleThreshold = idleThreshold;
     }
+
+    public void ClearRecordedTime()
+    {
+        _today = TimeSpan.Zero;
+        _session = TimeSpan.Zero;
+        _wasActive = false;
+    }
 }

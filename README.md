@@ -17,12 +17,17 @@ The first vertical slice includes:
 - 5, 10, 15, 20, and 30-minute presets plus a custom 1–180 minute timer;
 - a persistent, always-on-top **Time is up** notice cleared by lock or suspend;
 - local atomic JSON persistence under `%LOCALAPPDATA%\TimeWidget`;
-- timer crash recovery within the same Windows session; and
+- timer crash recovery within the same Windows session;
+- a settings window for startup, idle threshold, shortcut, theme, time format, and position reset;
+- per-user startup-at-sign-in registration;
+- single-instance enforcement that reveals the existing widget;
+- position persistence with primary-work-area recovery;
+- a newest-first 31-day local history; and
+- a repeatable self-contained x64 installer definition;
 - a platform-neutral core test suite.
 
-This is an early prototype. Startup-at-sign-in, a settings screen, single-instance
-enforcement, installer packaging, 31-day history, screen-position persistence, and full
-Windows hardware/UX validation remain to be implemented.
+This remains a pre-release build until the window, session, battery, startup, upgrade,
+and accessibility behaviors have been exercised on Windows hardware.
 
 ## Build and test
 
@@ -42,6 +47,20 @@ dotnet run --project src/TimeWidget.App/TimeWidget.App.csproj
 
 The WPF shell requires Windows. The core library and its tests are platform-neutral.
 
+## Build the installer
+
+Install the .NET 10 SDK and [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run
+this from PowerShell on Windows:
+
+```powershell
+./scripts/build-installer.ps1 -Version 0.1.0
+```
+
+The script creates a self-contained x64 publish and writes the per-user installer under
+`artifacts/installer`. Installing and running the app does not require administrator
+rights. Release signing can be added by the release environment without storing a
+certificate in this repository.
+
 ## Manual checks for the first Windows run
 
 1. Leave the widget on the desktop and confirm a normal app covers it.
@@ -50,4 +69,9 @@ The WPF shell requires Windows. The core library and its tests are platform-neut
 4. Lock Windows with Win+L and confirm the expired notice clears and does not return.
 5. Unplug the charger and confirm the battery percentage and unplug time update.
 6. Let the machine idle past five minutes and confirm the current active session ends.
+7. Enable startup in Settings, sign out/in, and confirm only one widget starts.
+8. Move the widget, restart it, and confirm its position is restored on-screen.
+9. Change the idle threshold and shortcut, restart, and confirm both settings persist.
+10. Advance across local midnight (or use a controlled test machine clock) and confirm the prior day appears in History.
+11. Install over an older build and confirm settings/history remain; uninstall and verify the startup entry is removed.
 
