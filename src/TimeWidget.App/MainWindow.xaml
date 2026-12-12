@@ -1,0 +1,134 @@
+<Window x:Class="TimeWidget.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Time and battery"
+        Width="370"
+        SizeToContent="Height"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="False"
+        PreviewKeyDown="OnPreviewKeyDown">
+  <Border Margin="12"
+          Padding="22"
+          CornerRadius="22"
+          Background="{StaticResource SurfaceBrush}"
+          BorderBrush="#28315B7D"
+          BorderThickness="1"
+          MouseLeftButtonDown="OnWidgetMouseLeftButtonDown">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.22" />
+    </Border.Effect>
+    <StackPanel>
+      <DockPanel Margin="0,0,0,18">
+        <TextBlock Text="MY TIME"
+                   Foreground="{StaticResource AccentBrush}"
+                   FontWeight="SemiBold"
+                   FontSize="14"
+                   VerticalAlignment="Center" />
+        <Button x:Name="MoveButton"
+                DockPanel.Dock="Right"
+                HorizontalAlignment="Right"
+                MinHeight="32"
+                Padding="10,2"
+                Content="Move"
+                ToolTip="Drag the widget to a new place"
+                Click="OnMoveClick" />
+      </DockPanel>
+
+      <TextBlock Text="Screen time today"
+                 Foreground="{StaticResource MutedBrush}"
+                 FontSize="14" />
+      <TextBlock x:Name="TodayText"
+                 Text="0m"
+                 Foreground="{StaticResource ContentBrush}"
+                 FontSize="34"
+                 FontWeight="SemiBold"
+                 AutomationProperties.Name="Screen time today" />
+
+      <Grid Margin="0,16,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+          <TextBlock Text="This session"
+                     Foreground="{StaticResource MutedBrush}" />
+          <TextBlock x:Name="SessionText"
+                     Text="0m"
+                     FontSize="22"
+                     FontWeight="SemiBold"
+                     AutomationProperties.Name="Time this session" />
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="Battery"
+                     Foreground="{StaticResource MutedBrush}" />
+          <TextBlock x:Name="BatteryText"
+                     Text="Checking…"
+                     FontSize="18"
+                     FontWeight="SemiBold"
+                     AutomationProperties.Name="Battery status" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Text="Last unplugged"
+                 Margin="0,16,0,0"
+                 Foreground="{StaticResource MutedBrush}" />
+      <TextBlock x:Name="UnpluggedText"
+                 Text="Not recorded yet"
+                 FontSize="16"
+                 AutomationProperties.Name="Last unplugged" />
+
+      <Border Height="1" Background="#24315B7D" Margin="0,20,0,18" />
+
+      <DockPanel>
+        <StackPanel>
+          <TextBlock Text="Timer"
+                     Foreground="{StaticResource MutedBrush}" />
+          <TextBlock x:Name="TimerText"
+                     Text="No timer set"
+                     FontSize="26"
+                     FontWeight="SemiBold"
+                     AutomationProperties.Name="Timer remaining" />
+        </StackPanel>
+        <Button x:Name="CancelTimerButton"
+                DockPanel.Dock="Right"
+                HorizontalAlignment="Right"
+                Content="Cancel timer"
+                Visibility="Collapsed"
+                Click="OnCancelTimerClick" />
+      </DockPanel>
+
+      <WrapPanel x:Name="PresetPanel" Margin="0,10,0,0">
+        <Button Content="5 min" Tag="5" Click="OnPresetTimerClick" />
+        <Button Content="10 min" Tag="10" Click="OnPresetTimerClick" />
+        <Button Content="15 min" Tag="15" Click="OnPresetTimerClick" />
+        <Button Content="20 min" Tag="20" Click="OnPresetTimerClick" />
+        <Button Content="30 min" Tag="30" Click="OnPresetTimerClick" />
+      </WrapPanel>
+
+      <DockPanel Margin="0,4,0,0">
+        <Button DockPanel.Dock="Right"
+                Content="Start custom"
+                Margin="8,4,0,4"
+                Click="OnCustomTimerClick" />
+        <TextBox x:Name="CustomMinutesTextBox"
+                 MinHeight="40"
+                 VerticalContentAlignment="Center"
+                 Padding="10,0"
+                 FontSize="16"
+                 Text="10"
+                 ToolTip="Custom timer length from 1 to 180 minutes"
+                 AutomationProperties.Name="Custom timer minutes" />
+      </DockPanel>
+
+      <TextBlock Margin="0,12,0,0"
+                 Text="Press Ctrl+Alt+T to check this widget from anywhere."
+                 TextWrapping="Wrap"
+                 Foreground="{StaticResource MutedBrush}"
+                 FontSize="13" />
+    </StackPanel>
+  </Border>
+</Window>

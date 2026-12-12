@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TimeWidget.App/TimeWidget.App.csproj" />
+    <Project Path="src/TimeWidget.Core/TimeWidget.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TimeWidget.Core.Tests/TimeWidget.Core.Tests.csproj" />
+  </Folder>
+</Solution>
