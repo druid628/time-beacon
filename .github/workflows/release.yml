@@ -1,0 +1,106 @@
+name: Build release assets
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  test-build-and-publish:
+    name: Test, package, and attach release assets
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Read and validate release version
+        id: version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Release tag '$env:RELEASE_TAG' must be vMAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH."
+          }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore TimeWidget.slnx
+
+      - name: Build
+        run: >-
+          dotnet build src/TimeWidget.App/TimeWidget.App.csproj
+          --configuration Release
+          --no-restore
+
+      - name: Test
+        run: >-
+          dotnet test tests/TimeWidget.Core.Tests/TimeWidget.Core.Tests.csproj
+          --configuration Release
+          --no-restore
+          --verbosity normal
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.7.1 --no-progress --yes
+
+      - name: Build self-contained app and installer
+        shell: pwsh
+        run: >-
+          ./scripts/build-installer.ps1
+          -Version '${{ steps.version.outputs.value }}'
+          -Runtime win-x64
+
+      - name: Create portable ZIP
+        id: assets
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $publishDirectory = 'artifacts/publish/win-x64'
+          $portableZip = "artifacts/TimeBeacon-$env:VERSION-win-x64-portable.zip"
+          $installer = "artifacts/installer/TimeBeacon-$env:VERSION-win-x64-setup.exe"
+
+          Copy-Item 'packaging/PORTABLE-README.txt' $publishDirectory
+          Compress-Archive -Path "$publishDirectory/*" -DestinationPath $portableZip -CompressionLevel Optimal
+
+          if (-not (Test-Path $portableZip)) {
+            throw "Portable ZIP was not created at $portableZip."
+          }
+          if (-not (Test-Path $installer)) {
+            throw "Installer was not created at $installer."
+          }
+
+          "portable=$portableZip" >> $env:GITHUB_OUTPUT
+          "installer=$installer" >> $env:GITHUB_OUTPUT
+
+      - name: Attach assets to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PORTABLE_ASSET: ${{ steps.assets.outputs.portable }}
+          INSTALLER_ASSET: ${{ steps.assets.outputs.installer }}
+        run: |
+          gh release upload $env:RELEASE_TAG `
+            $env:PORTABLE_ASSET `
+            $env:INSTALLER_ASSET `
+            --repo $env:GITHUB_REPOSITORY `
+            --clobber

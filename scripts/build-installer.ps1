@@ -41,4 +41,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE."
 }
 
-Write-Host "Installer created under $(Join-Path $projectRoot 'artifacts/installer')."
+Write-Host "TimeBeacon installer created under $(Join-Path $projectRoot 'artifacts/installer')."

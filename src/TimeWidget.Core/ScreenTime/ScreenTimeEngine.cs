@@ -15,7 +15,8 @@ public sealed class ScreenTimeEngine
     public ScreenTimeEngine(
         DateOnly initialDay,
         TimeSpan idleThreshold,
-        TimeSpan initialToday = default)
+        TimeSpan initialToday = default,
+        TimeSpan initialSession = default)
     {
         if (idleThreshold < TimeSpan.FromMinutes(1) || idleThreshold > TimeSpan.FromMinutes(30))
         {
@@ -29,9 +30,15 @@ public sealed class ScreenTimeEngine
             throw new ArgumentOutOfRangeException(nameof(initialToday));
         }
 
+        if (initialSession < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(initialSession));
+        }
+
         _day = initialDay;
         _idleThreshold = idleThreshold;
         _today = initialToday;
+        _session = initialSession;
     }
 
     public ScreenTimeSnapshot Observe(
@@ -64,10 +71,6 @@ public sealed class ScreenTimeEngine
             {
                 _today += monotonicElapsed;
                 _session += monotonicElapsed;
-            }
-            else
-            {
-                _session = TimeSpan.Zero;
             }
         }
         else if (_wasActive)

@@ -1,4 +1,4 @@
-# Windows Time & Battery Widget — Product and Technical Specification
+# TimeBeacon — Product and Technical Specification
 
 **Status:** Draft for implementation  
 **Version:** 0.3  
@@ -205,6 +205,9 @@ Settings that change time semantics apply prospectively and must not rewrite his
 
 ### FR-7: Countdown timer and expired alert
 
+The time-awareness reflection and transition-task extension is specified in
+[`time-awareness-transition-assistance.md`](time-awareness-transition-assistance.md).
+
 - Permit exactly one active timer with a duration from 1–180 minutes.
 - Calculate active countdown duration using the monotonic clock while the machine is awake.
 - Show remaining time to the nearest second without using a CPU-intensive update loop.
@@ -231,7 +234,7 @@ Settings that change time semantics apply prospectively and must not rewrite his
 - Install under the user's local application directory without an elevation prompt.
 - Include the .NET Desktop Runtime by publishing self-contained, unless measured package size leads to a documented framework-dependent decision.
 - Create Start menu and uninstall entries; a desktop shortcut is optional and disabled by default.
-- Upgrades must preserve `%LOCALAPPDATA%\TimeWidget` settings/history and replace application files safely.
+- Upgrades must preserve `%LOCALAPPDATA%\TimeBeacon` settings/history and replace application files safely. The first TimeBeacon launch migrates the legacy `%LOCALAPPDATA%\TimeWidget` directory when present.
 - Uninstall must remove application files and startup registration. It should preserve local history by default and offer an explicit option to remove user data where supported by the installer technology.
 - Installer builds must be reproducible from a checked-in PowerShell script and installer definition. Code signing credentials are supplied only by the release environment and are never stored in the repository.
 
@@ -298,7 +301,7 @@ The accounting engine should receive state transitions such as `ActivityObserved
 
 ### 7.5 Persistence
 
-Store versioned JSON under `%LOCALAPPDATA%\TimeWidget\`:
+Store versioned JSON under `%LOCALAPPDATA%\TimeBeacon\`:
 
 ```text
 settings.json

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "context": [
+    {
+      "path": "product-context.md",
+      "priority": 10,
+      "purpose": "Primary user, product intent, safety, privacy, and interaction principles"
+    },
+    {
+      "path": "engineering-context.md",
+      "priority": 20,
+      "purpose": "Architecture, platform boundaries, persistence, performance, and testing"
+    },
+    {
+      "path": "delivery-context.md",
+      "priority": 30,
+      "purpose": "Documentation, changelog, CI, packaging, and release practices"
+    }
+  ]
+}

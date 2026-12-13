@@ -6,7 +6,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>TimeWidget</AssemblyName>
+    <AssemblyName>TimeBeacon</AssemblyName>
     <RootNamespace>TimeWidget.App</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

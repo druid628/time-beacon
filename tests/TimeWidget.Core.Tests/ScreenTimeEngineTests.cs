@@ -99,6 +99,25 @@ public sealed class ScreenTimeEngineTests
         Assert.AreEqual(TimeSpan.Zero, result.Today);
     }
 
+    [TestMethod]
+    public void Observe_RestoredActiveSession_PreservesPriorSessionTime()
+    {
+        var engine = new ScreenTimeEngine(
+            Day,
+            TimeSpan.FromMinutes(5),
+            initialToday: TimeSpan.FromHours(2),
+            initialSession: TimeSpan.FromMinutes(45));
+
+        engine.Observe(Day, TimeSpan.Zero, TimeSpan.Zero, sessionAvailable: true);
+        var result = engine.Observe(
+            Day,
+            TimeSpan.FromSeconds(1),
+            TimeSpan.Zero,
+            sessionAvailable: true);
+
+        Assert.AreEqual(TimeSpan.FromMinutes(45) + TimeSpan.FromSeconds(1), result.CurrentSession);
+    }
+
     private static ScreenTimeEngine CreateEngine() =>
         new(Day, TimeSpan.FromMinutes(5));
 }

@@ -1,10 +1,11 @@
-# Time Widget
+# TimeBeacon
 
 A calm Windows desktop widget that makes active screen time, session time, battery state,
 the last charger-unplug event, and a child-started countdown timer easy to see.
 
 The product and technical specification is in
 [`doc/spec/windows-time-widget.md`](doc/spec/windows-time-widget.md).
+Notable changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Current prototype
 
@@ -15,8 +16,11 @@ The first vertical slice includes:
 - current battery/charging state and observed charger-unplug information;
 - Ctrl+Alt+T temporary foreground display with five-second/Escape dismissal;
 - 5, 10, 15, 20, and 30-minute presets plus a custom 1–180 minute timer;
+- an optional post-timer activity prompt for transition assistance;
+- an expiry reflection that compares estimated and actual active-session time;
+- local, deduplicated reflection records reserved for future awareness metrics;
 - a persistent, always-on-top **Time is up** notice cleared by lock or suspend;
-- local atomic JSON persistence under `%LOCALAPPDATA%\TimeWidget`;
+- local atomic JSON persistence under `%LOCALAPPDATA%\TimeBeacon`;
 - timer crash recovery within the same Windows session;
 - a settings window for startup, idle threshold, shortcut, theme, time format, and position reset;
 - per-user startup-at-sign-in registration;
@@ -61,9 +65,33 @@ The script creates a self-contained x64 publish and writes the per-user installe
 rights. Release signing can be added by the release environment without storing a
 certificate in this repository.
 
+## Continuous integration and releases
+
+GitHub Actions restores and compiles the complete WPF solution, then runs the core tests on
+`windows-latest` for pushes and pull requests targeting `main`. This catches XAML, Windows
+API, and WPF compilation failures before release packaging.
+
+To publish a release:
+
+1. Push the release commit and create a GitHub Release from a tag such as `v0.3.0`.
+2. Publish the GitHub Release. Draft releases do not start packaging.
+3. The release workflow checks out that tag, restores, builds, and runs all tests on Windows.
+4. Only after tests pass, it installs the pinned Inno Setup compiler and builds the packages.
+5. The workflow attaches exactly these two files to the GitHub Release page:
+
+```text
+TimeBeacon-0.3.0-win-x64-portable.zip
+TimeBeacon-0.3.0-win-x64-setup.exe
+```
+
+Release tags must be `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`. The release workflow has
+only `contents: write` permission, uses GitHub's short-lived repository token, and requires
+no custom secret. The generated executable and installer remain unsigned until release
+code-signing is configured.
+
 ## Manual checks for the first Windows run
 
-1. Leave the widget on the desktop and confirm a normal app covers it.
+1. Leave TimeBeacon on the desktop and confirm a normal app covers it.
 2. Press Ctrl+Alt+T and confirm it appears for five seconds; press Escape to dismiss early.
 3. Start a one-minute custom timer and confirm the expired notice stays above normal apps.
 4. Lock Windows with Win+L and confirm the expired notice clears and does not return.

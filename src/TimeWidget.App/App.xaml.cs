@@ -17,8 +17,8 @@ public partial class App : Application
         var identity = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))))[..16];
-        var mutexName = $@"Local\TimeWidget-{identity}";
-        var eventName = $@"Local\TimeWidget-Activate-{identity}";
+        var mutexName = $@"Local\TimeBeacon-{identity}";
+        var eventName = $@"Local\TimeBeacon-Activate-{identity}";
 
         _instanceMutex = new Mutex(initiallyOwned: true, mutexName, out var isFirstInstance);
         if (!isFirstInstance)

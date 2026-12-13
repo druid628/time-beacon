@@ -7,21 +7,21 @@
 
 [Setup]
 AppId={{A73F742B-4288-4A24-875E-2B2183FF7CF1}
-AppName=Time Widget
+AppName=TimeBeacon
 AppVersion={#MyAppVersion}
-AppPublisher=Time Widget
-DefaultDirName={localappdata}\Programs\TimeWidget
-DefaultGroupName=Time Widget
+AppPublisher=TimeBeacon
+DefaultDirName={localappdata}\Programs\TimeBeacon
+DefaultGroupName=TimeBeacon
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\artifacts\installer
-OutputBaseFilename=TimeWidget-{#MyAppVersion}-win-x64-setup
+OutputBaseFilename=TimeBeacon-{#MyAppVersion}-win-x64-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\TimeWidget.exe
+UninstallDisplayIcon={app}\TimeBeacon.exe
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion={#MyAppVersion}
@@ -30,13 +30,14 @@ VersionInfoVersion={#MyAppVersion}
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Time Widget"; Filename: "{app}\TimeWidget.exe"
+Name: "{group}\TimeBeacon"; Filename: "{app}\TimeBeacon.exe"
 
 [Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeBeacon"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeWidget"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\TimeWidget.exe"; Description: "Open Time Widget"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\TimeBeacon.exe"; Description: "Open TimeBeacon"; Flags: nowait postinstall skipifsilent
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -46,12 +47,13 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     if MsgBox(
-      'Would you also like to delete Time Widget settings and screen-time history for this Windows account?',
+      'Would you also like to delete TimeBeacon settings and screen-time history for this Windows account?',
       mbConfirmation,
       MB_YESNO) = IDYES then
     begin
-      DataDirectory := ExpandConstant('{localappdata}\TimeWidget');
+      DataDirectory := ExpandConstant('{localappdata}\TimeBeacon');
       DelTree(DataDirectory, True, True, True);
+      DelTree(ExpandConstant('{localappdata}\TimeWidget'), True, True, True);
     end;
   end;
 end;

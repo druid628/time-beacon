@@ -12,6 +12,7 @@ using TimeWidget.Core.Countdown;
 using TimeWidget.Core.History;
 using TimeWidget.Core.Power;
 using TimeWidget.Core.ScreenTime;
+using TimeWidget.Core.TimeAwareness;
 
 namespace TimeWidget.App;
 
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     private readonly AppStateStore _stateStore = new();
     private readonly AppSettingsStore _settingsStore = new();
     private readonly DailyHistoryLedger _history;
+    private readonly TimeReflectionLedger _reflections;
     private TimeSpan _lastMonotonicElapsed;
     private PowerSnapshot? _previousPower;
     private UnplugRecord? _lastUnplug;
@@ -47,6 +49,10 @@ public partial class MainWindow : Window
     private DateTimeOffset _lastSaveUtc;
     private DateTimeOffset? _countdownDeadlineUtc;
     private TimeSpan? _countdownOriginalDuration;
+    private string? _transitionTask;
+    private long? _capturedActualSessionSeconds;
+    private long? _submittedEstimateSeconds;
+    private Guid? _submittedReflectionId;
     private AppSettings _settings;
     private uint? _registeredHotkeyKey;
 
@@ -57,6 +63,8 @@ public partial class MainWindow : Window
         var today = DateOnly.FromDateTime(DateTime.Now);
         var persisted = _stateStore.Load();
         _history = new DailyHistoryLedger(persisted.History);
+        _reflections = new TimeReflectionLedger(persisted.TimeReflections);
+        _reflections.Prune(today);
         if (persisted.Day != default && persisted.Day != today && persisted.TodaySeconds > 0)
         {
             ArchiveDay(persisted.Day, TimeSpan.FromSeconds(persisted.TodaySeconds));
@@ -71,12 +79,17 @@ public partial class MainWindow : Window
         var initialToday = persisted.Day == today
             ? TimeSpan.FromSeconds(Math.Max(0, persisted.TodaySeconds))
             : TimeSpan.Zero;
+        var initialSession = persisted.Day == today &&
+                             persisted.ActiveWindowsSessionId == Process.GetCurrentProcess().SessionId
+            ? TimeSpan.FromSeconds(Math.Max(0, persisted.CurrentSessionSeconds))
+            : TimeSpan.Zero;
         _lastUnplug = persisted.LastUnplug;
 
         _screenTime = new ScreenTimeEngine(
             today,
             TimeSpan.FromMinutes(_settings.IdleThresholdMinutes),
-            initialToday);
+            initialToday,
+            initialSession);
 
         _tickTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -98,6 +111,10 @@ public partial class MainWindow : Window
         {
             _countdownOriginalDuration = TimeSpan.FromSeconds(originalSeconds);
             _countdownDeadlineUtc = deadline;
+            _transitionTask = TransitionTask.Normalize(persisted.TimerTransitionTask);
+            _capturedActualSessionSeconds = persisted.CapturedActualSessionSeconds;
+            _submittedEstimateSeconds = persisted.SubmittedEstimateSeconds;
+            _submittedReflectionId = persisted.SubmittedReflectionId;
             _countdown.Recover(_countdownOriginalDuration.Value, deadline, DateTimeOffset.UtcNow);
         }
 
@@ -244,6 +261,12 @@ public partial class MainWindow : Window
         CancelTimerButton.Visibility = timer.Status == CountdownStatus.Running
             ? Visibility.Visible
             : Visibility.Collapsed;
+        ActiveTransitionTaskText.Text = _transitionTask is null
+            ? string.Empty
+            : $"Then: {_transitionTask}";
+        ActiveTransitionTaskText.Visibility = timer.Status != CountdownStatus.None && _transitionTask is not null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         ShortcutHelpText.Text =
             $"Press Ctrl+Alt+{_settings.ShortcutKey} to check this widget from anywhere.";
     }
@@ -299,6 +322,11 @@ public partial class MainWindow : Window
         _countdown.Start(TimeSpan.FromMinutes(minutes));
         _countdownOriginalDuration = TimeSpan.FromMinutes(minutes);
         _countdownDeadlineUtc = DateTimeOffset.UtcNow + _countdownOriginalDuration.Value;
+        _transitionTask = TransitionTask.Normalize(TransitionTaskTextBox.Text);
+        _capturedActualSessionSeconds = null;
+        _submittedEstimateSeconds = null;
+        _submittedReflectionId = null;
+        TransitionTaskTextBox.Clear();
         SaveState();
         Render(_screenTime.Snapshot());
     }
@@ -316,6 +344,7 @@ public partial class MainWindow : Window
             _countdown.Cancel();
             _countdownDeadlineUtc = null;
             _countdownOriginalDuration = null;
+            ClearTimerReflectionState();
             SaveState();
             Render(_screenTime.Snapshot());
         }
@@ -328,9 +357,40 @@ public partial class MainWindow : Window
             return;
         }
 
-        _expiredWindow = new TimerExpiredWindow();
+        _capturedActualSessionSeconds ??=
+            Math.Max(0, (long)_screenTime.Snapshot().CurrentSession.TotalSeconds);
+        SaveState();
+
+        _expiredWindow = new TimerExpiredWindow(
+            _transitionTask,
+            _capturedActualSessionSeconds.Value,
+            _submittedEstimateSeconds,
+            SubmitTimeEstimate);
         _expiredWindow.Show();
         _expiredWindow.Activate();
+    }
+
+    private void SubmitTimeEstimate(int estimatedMinutes)
+    {
+        if (_submittedEstimateSeconds is not null ||
+            _capturedActualSessionSeconds is not long actualSeconds ||
+            _countdownOriginalDuration is not TimeSpan timerDuration)
+        {
+            return;
+        }
+
+        var estimatedSeconds = Math.Clamp(estimatedMinutes, 5, 300) * 60L;
+        var reflectionId = _submittedReflectionId ?? Guid.NewGuid();
+        _submittedReflectionId = reflectionId;
+        _submittedEstimateSeconds = estimatedSeconds;
+        _reflections.Add(new TimeReflectionRecord(
+            reflectionId,
+            DateTimeOffset.UtcNow,
+            estimatedSeconds,
+            actualSeconds,
+            Math.Max(0, (long)timerDuration.TotalSeconds),
+            _transitionTask));
+        _reflections.Prune(DateOnly.FromDateTime(DateTime.Now));
         SaveState();
     }
 
@@ -340,6 +400,7 @@ public partial class MainWindow : Window
         _countdown.EndSession();
         _countdownDeadlineUtc = null;
         _countdownOriginalDuration = null;
+        ClearTimerReflectionState();
         _expiredWindow?.CloseAfterSessionEnd();
         _expiredWindow = null;
         SaveState();
@@ -506,6 +567,7 @@ public partial class MainWindow : Window
         if (window.DeleteHistoryRequested)
         {
             _history.Clear();
+            _reflections.Clear();
             _lastUnplug = null;
             _screenTime.ClearRecordedTime();
         }
@@ -601,6 +663,14 @@ public partial class MainWindow : Window
         _history.Prune(today);
     }
 
+    private void ClearTimerReflectionState()
+    {
+        _transitionTask = null;
+        _capturedActualSessionSeconds = null;
+        _submittedEstimateSeconds = null;
+        _submittedReflectionId = null;
+    }
+
     private void SaveState()
     {
         try
@@ -611,6 +681,10 @@ public partial class MainWindow : Window
             {
                 Day = screenTime.Day,
                 TodaySeconds = Math.Max(0, (long)screenTime.Today.TotalSeconds),
+                CurrentSessionSeconds = Math.Max(0, (long)screenTime.CurrentSession.TotalSeconds),
+                ActiveWindowsSessionId = _sessionAvailable
+                    ? Process.GetCurrentProcess().SessionId
+                    : null,
                 LastUnplug = _lastUnplug,
                 TimerOriginalSeconds = timerActive
                     ? (long?)_countdownOriginalDuration?.TotalSeconds
@@ -619,7 +693,12 @@ public partial class MainWindow : Window
                 TimerWindowsSessionId = timerActive
                     ? Process.GetCurrentProcess().SessionId
                     : null,
-                History = _history.Entries.ToArray()
+                TimerTransitionTask = timerActive ? _transitionTask : null,
+                CapturedActualSessionSeconds = timerActive ? _capturedActualSessionSeconds : null,
+                SubmittedEstimateSeconds = timerActive ? _submittedEstimateSeconds : null,
+                SubmittedReflectionId = timerActive ? _submittedReflectionId : null,
+                History = _history.Entries.ToArray(),
+                TimeReflections = _reflections.Entries.ToArray()
             });
             _lastSaveUtc = DateTimeOffset.UtcNow;
         }

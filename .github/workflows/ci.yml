@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Windows build and tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore TimeWidget.slnx
+
+      - name: Build WPF app and tests
+        run: >-
+          dotnet build src/TimeWidget.App/TimeWidget.App.csproj
+          --configuration Release
+          --no-restore
+
+      - name: Test
+        run: >-
+          dotnet test tests/TimeWidget.Core.Tests/TimeWidget.Core.Tests.csproj
+          --configuration Release
+          --no-restore
+          --verbosity normal

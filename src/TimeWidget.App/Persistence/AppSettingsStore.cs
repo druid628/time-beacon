@@ -10,9 +10,7 @@ internal sealed class AppSettingsStore
 
     public AppSettingsStore()
     {
-        _directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TimeWidget");
+        _directory = ProductDataPaths.CurrentDirectory;
         _settingsPath = Path.Combine(_directory, "settings.json");
     }
 

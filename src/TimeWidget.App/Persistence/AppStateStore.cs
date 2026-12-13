@@ -11,9 +11,7 @@ internal sealed class AppStateStore
 
     public AppStateStore()
     {
-        _directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TimeWidget");
+        _directory = ProductDataPaths.CurrentDirectory;
         _statePath = Path.Combine(_directory, "state.json");
         _backupPath = Path.Combine(_directory, "state.backup.json");
     }
@@ -21,7 +19,7 @@ internal sealed class AppStateStore
     public PersistedAppState Load()
     {
         var state = TryLoad(_statePath) ?? TryLoad(_backupPath);
-        return state is { SchemaVersion: 1 } ? state : new PersistedAppState();
+        return state is { SchemaVersion: 1 or 2 } ? state : new PersistedAppState();
     }
 
     public void Save(PersistedAppState state)
