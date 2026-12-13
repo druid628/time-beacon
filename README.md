@@ -7,6 +7,11 @@ The product and technical specification is in
 [`doc/spec/windows-time-widget.md`](doc/spec/windows-time-widget.md).
 Notable changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
+## License
+
+TimeBeacon is open-source software licensed under the
+[Apache License 2.0](LICENSE).
+
 ## Current prototype
 
 The first vertical slice includes:

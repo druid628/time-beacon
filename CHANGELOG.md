@@ -41,9 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installer, and attaches both files to the published release.
 - Product, technical, and feature specifications for the base widget, transition assistance,
   and time-awareness reflection.
-- Future plans for accessible color customization and 10-/5-minute countdown warnings.
+- Future plans for accessible color customization, 10-/5-minute countdown warnings, and an
+  approximately 1-by-1.5-inch, color-customizable mini mode for session and countdown time with an
+  explicit optional always-on-top control.
 - Repository-wide agent instructions and structured product, engineering, and delivery context
   that preserve the neurodivergent-child-centered design intent and changelog discipline.
+- Apache License 2.0 licensing, with the license included in source, portable, and installed
+  distributions.
 
 ### Changed
 

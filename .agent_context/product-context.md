@@ -91,6 +91,7 @@ assistive technology, or operating-system lock/sleep controls.
 - `doc/spec/time-awareness-transition-assistance.md`
 - `doc/plans/future/color-customization.md`
 - `doc/plans/future/countdown-warnings.md`
+- `doc/plans/future/mini-mode.md`
 
 Future plans are not current requirements until explicitly promoted into a specification and
 implementation scope.
