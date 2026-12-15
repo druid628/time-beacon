@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Weekly Dependabot updates for NuGet packages and GitHub Actions, with minor and patch updates
+  grouped by ecosystem and major updates kept separate for review.
+- Repository-wide CODEOWNERS configuration defining default reviewers for proposed changes.
+
+### Changed
+
+- Opened the TimeBeacon source repository to the public to support broader use and community
+  contribution.
+
 ## [v0.3.0] (13 Dec. 2026)
 
 ### Added

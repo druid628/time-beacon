@@ -1,0 +1,35 @@
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /src/TimeWidget.App
+      - /src/TimeWidget.Core
+      - /tests/TimeWidget.Core.Tests
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/New_York
+    groups:
+      nuget-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/New_York
+    groups:
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
