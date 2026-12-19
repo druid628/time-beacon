@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- End-user guidance for screen-time accounting, timers, reflection, settings, updates, privacy,
+  local storage, and accessibility.
+- Contributor guidance, a TimeBeacon-specific C# and XAML coding standard, and a pull request
+  template with mandatory build, test, formatting, documentation, and validation checks.
+- Gitleaks secret scanning for pushes and pull requests targeting `main`, with full-history scans
+  and least-privilege workflow permissions.
 - Weekly Dependabot updates for NuGet packages and GitHub Actions, with minor and patch updates
   grouped by ecosystem and major updates kept separate for review.
 - Repository-wide CODEOWNERS configuration defining default reviewers for proposed changes.
@@ -21,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Skip build, test, and Gitleaks jobs for draft pull requests until they are marked ready for
+  review.
 - Opened the TimeBeacon source repository to the public to support broader use and community
   contribution.
 - Documented the updater's narrow GitHub-only network exception and made automatic daily checks
