@@ -80,8 +80,9 @@ certificate in this repository.
 
 GitHub Actions restores and compiles the complete WPF solution, runs the core tests on
 `windows-latest`, and scans the complete Git history with Gitleaks for pushes and pull requests
-targeting `main`. These checks catch committed secrets, XAML, Windows API, and WPF compilation
-failures before release packaging.
+targeting `main`. Draft pull requests skip both jobs until they are marked ready for review. These
+checks catch committed secrets, XAML, Windows API, and WPF compilation failures before release
+packaging.
 
 Release Drafter maintains a draft release from merged pull requests on `main`. Publishing that
 draft still requires an explicit maintainer action and triggers the release packaging workflow.

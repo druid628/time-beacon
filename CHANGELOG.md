@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Skip build, test, and Gitleaks jobs for draft pull requests until they are marked ready for
+  review.
 - Opened the TimeBeacon source repository to the public to support broader use and community
   contribution.
 - Documented the updater's narrow GitHub-only network exception and made automatic daily checks
