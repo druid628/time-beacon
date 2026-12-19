@@ -7,6 +7,11 @@ The product and technical specification is in
 [`doc/spec/windows-time-widget.md`](doc/spec/windows-time-widget.md).
 Notable changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
 
+For help installing and using the application, read the
+[`TimeBeacon user guide`](doc/user-guide.md). Contributors should start with
+[`CONTRIBUTING.md`](CONTRIBUTING.md) and the
+[`TimeBeacon coding standard`](doc/coding-style/README.md).
+
 ## License
 
 TimeBeacon is open-source software licensed under the
@@ -73,9 +78,10 @@ certificate in this repository.
 
 ## Continuous integration and releases
 
-GitHub Actions restores and compiles the complete WPF solution, then runs the core tests on
-`windows-latest` for pushes and pull requests targeting `main`. This catches XAML, Windows
-API, and WPF compilation failures before release packaging.
+GitHub Actions restores and compiles the complete WPF solution, runs the core tests on
+`windows-latest`, and scans the complete Git history with Gitleaks for pushes and pull requests
+targeting `main`. These checks catch committed secrets, XAML, Windows API, and WPF compilation
+failures before release packaging.
 
 Release Drafter maintains a draft release from merged pull requests on `main`. Publishing that
 draft still requires an explicit maintainer action and triggers the release packaging workflow.
