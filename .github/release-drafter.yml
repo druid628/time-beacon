@@ -26,7 +26,6 @@ categories:
         - ci
         - dependencies
   - title: "Other changes"
-    type: fallback
   - type: pre-exclude
     when:
       label: skip-changelog
