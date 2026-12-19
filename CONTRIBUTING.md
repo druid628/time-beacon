@@ -58,5 +58,8 @@ A pull request should be small enough to review and should:
 - call out data migrations, privacy or security impact, accessibility impact, and known risks; and
 - contain no secrets, generated build artifacts, or unrelated cleanup.
 
+When the pull request is complete and ready for CODEOWNERS review, mark it ready for review in
+GitHub and apply the `Ready for Review` label.
+
 Maintainers may close a pull request that ignores the template, has failing tests, or conflicts
 with TimeBeacon's product, privacy, accessibility, or architecture requirements.
