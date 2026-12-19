@@ -53,10 +53,16 @@ internal sealed class AppSettingsStore
         IdleThresholdMinutes = Math.Clamp(settings.IdleThresholdMinutes, 1, 30),
         ShortcutKey = settings.ShortcutKey is "T" or "Y" or "W" ? settings.ShortcutKey : "T",
         Theme = settings.Theme is "System" or "Light" or "Dark" ? settings.Theme : "System",
+        LastUpdateCheckUtc = IsReasonableTimestamp(settings.LastUpdateCheckUtc)
+            ? settings.LastUpdateCheckUtc
+            : null,
         WidgetLeft = IsCoordinate(settings.WidgetLeft) ? settings.WidgetLeft : null,
         WidgetTop = IsCoordinate(settings.WidgetTop) ? settings.WidgetTop : null
     };
 
     private static bool IsCoordinate(double? value) =>
         value is null || (double.IsFinite(value.Value) && Math.Abs(value.Value) < 100_000);
+
+    private static bool IsReasonableTimestamp(DateTimeOffset? value) =>
+        value is null || value.Value <= DateTimeOffset.UtcNow + TimeSpan.FromDays(1);
 }

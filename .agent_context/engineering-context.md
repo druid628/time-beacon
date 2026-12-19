@@ -74,6 +74,8 @@ legacy `%LOCALAPPDATA%\TimeWidget` directory on first TimeBeacon launch when pos
 - Drive battery updates primarily from notifications, with low-frequency recovery polling.
 - Do no work while suspended and never inhibit Windows sleep/display timeout.
 - Avoid continuous animation, network traffic, frequent disk writes, and unbounded histories.
+- The updater is the sole approved network client: one daily public GitHub Release check when
+  enabled, plus a user-approved installer download with mandatory SHA-256 verification.
 - Measure claims on representative Windows hardware before trading clarity for micro-optimizations.
 
 ## Testing expectations

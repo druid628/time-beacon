@@ -1,0 +1,46 @@
+name-template: "v$RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+
+categories:
+  - title: "Features"
+    semver-increment: minor
+    when:
+      labels:
+        - feature
+        - enhancement
+  - title: "Fixes"
+    when:
+      labels:
+        - bug
+        - bugfix
+        - fix
+  - title: "Documentation"
+    when:
+      labels:
+        - documentation
+        - docs
+  - title: "Maintenance"
+    when:
+      labels:
+        - chore
+        - ci
+        - dependencies
+  - title: "Other changes"
+    type: fallback
+  - type: pre-exclude
+    when:
+      label: skip-changelog
+  - type: version-resolver
+    semver-increment: major
+    when:
+      label: major
+  - type: version-resolver
+    semver-increment: patch
+
+change-template: "- $TITLE (#$NUMBER) $AUTHORS"
+change-title-escapes: "\\<*_&"
+
+template: |
+  ## What's changed
+
+  $CHANGES

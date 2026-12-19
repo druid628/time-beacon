@@ -29,11 +29,14 @@ release, move applicable Unreleased entries into the tagged version and update f
 - `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main`.
 - CI uses `windows-latest` so WPF/XAML and Windows-target compilation fail before release.
 - `.github/workflows/release.yml` runs when a GitHub Release is published.
+- `.github/workflows/release-drafter.yml` maintains a draft release from merged work on `main`.
 - The release job must restore, compile the WPF app, and run tests before packaging.
 - GitHub Release tags must be `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`.
 - Release permissions should remain least-privilege; the current job needs only
   `contents: write` to attach assets.
 - Do not introduce long-lived GitHub tokens or signing credentials into the repository.
+- Release Drafter uses the short-lived repository token with only `contents: write` and
+  `pull-requests: read` permissions; it must never publish automatically.
 
 ## Release outputs
 

@@ -14,6 +14,10 @@ internal sealed record AppSettings
 
     public bool Use24HourTime { get; init; }
 
+    public bool CheckForUpdatesAutomatically { get; init; } = true;
+
+    public DateTimeOffset? LastUpdateCheckUtc { get; init; }
+
     public double? WidgetLeft { get; init; }
 
     public double? WidgetTop { get; init; }

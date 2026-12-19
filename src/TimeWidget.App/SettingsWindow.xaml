@@ -57,6 +57,10 @@
                       Margin="0,12,0,0"
                       Content="Use 24-hour times"
                       MinHeight="36" />
+            <CheckBox x:Name="AutomaticUpdateChecksCheckBox"
+                      Margin="0,12,0,0"
+                      Content="Check once a day for TimeBeacon updates"
+                      MinHeight="36" />
 
             <Button Margin="0,20,0,0"
                     HorizontalAlignment="Left"
@@ -104,8 +108,30 @@
                        TextWrapping="Wrap" FontSize="15" />
             <TextBlock Text="Privacy" FontSize="24" FontWeight="SemiBold" />
             <TextBlock Margin="0,10,0,0"
-                       Text="Everything stays on this computer. Timer transition tasks and submitted time estimates are saved locally for future time-awareness metrics. The widget does not record websites, apps, window titles, other typed words, screenshots, or messages, and it does not send information over the internet."
+                       Text="Screen-time data stays on this computer. Timer transition tasks and submitted time estimates are saved locally for future time-awareness metrics. The widget does not record websites, apps, window titles, other typed words, screenshots, or messages. Automatic or manual update checks contact only GitHub's public release service; no screen-time or child-entered data is sent."
                        TextWrapping="Wrap" FontSize="15" />
+            <StackPanel x:Name="UpdatesPanel" Margin="0,24,0,0">
+              <TextBlock Text="Updates" FontSize="24" FontWeight="SemiBold" />
+              <TextBlock x:Name="CurrentVersionText"
+                         Margin="0,8,0,0"
+                         Text="Current version" />
+              <TextBlock x:Name="UpdateStatusText"
+                         Margin="0,6,0,0"
+                         Text="You can check GitHub for a newer TimeBeacon release."
+                         TextWrapping="Wrap"
+                         Foreground="#FF5F6368"
+                         AutomationProperties.LiveSetting="Polite" />
+              <WrapPanel Margin="0,10,0,0">
+                <Button x:Name="CheckForUpdatesButton"
+                        Content="Check now"
+                        Click="OnCheckForUpdatesClick" />
+                <Button x:Name="InstallUpdateButton"
+                        Margin="8,4,0,4"
+                        Content="Download and install"
+                        Visibility="Collapsed"
+                        Click="OnInstallUpdateClick" />
+              </WrapPanel>
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

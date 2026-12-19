@@ -32,6 +32,7 @@ The first vertical slice includes:
 - single-instance enforcement that reveals the existing widget;
 - position persistence with primary-work-area recovery;
 - a newest-first 31-day local history; and
+- daily and manual GitHub Release update checks with verified, user-approved installer handoff;
 - a repeatable self-contained x64 installer definition;
 - a platform-neutral core test suite.
 
@@ -75,6 +76,9 @@ certificate in this repository.
 GitHub Actions restores and compiles the complete WPF solution, then runs the core tests on
 `windows-latest` for pushes and pull requests targeting `main`. This catches XAML, Windows
 API, and WPF compilation failures before release packaging.
+
+Release Drafter maintains a draft release from merged pull requests on `main`. Publishing that
+draft still requires an explicit maintainer action and triggers the release packaging workflow.
 
 To publish a release:
 

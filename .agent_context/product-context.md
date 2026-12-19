@@ -56,9 +56,11 @@ It must not record or transmit:
 - hidden behavioral telemetry; or
 - remote parent surveillance data.
 
-No normal operation requires a network connection. New data collection or remote features are
-product-boundary changes requiring explicit approval, privacy documentation, and changelog
-entries—not incidental engineering decisions.
+Normal timing, battery, transition, and reflection behavior requires no network connection. The
+user-controllable application updater may contact only TimeBeacon's public GitHub Release endpoint
+and may download a user-approved installer. It sends no stored TimeBeacon data or telemetry. Any
+other data collection or remote feature remains a product-boundary change requiring explicit
+approval, privacy documentation, and changelog entries—not an incidental engineering decision.
 
 ## Time semantics
 
@@ -89,6 +91,7 @@ assistive technology, or operating-system lock/sleep controls.
 
 - `doc/spec/windows-time-widget.md`
 - `doc/spec/time-awareness-transition-assistance.md`
+- `doc/spec/application-updates.md`
 - `doc/plans/future/color-customization.md`
 - `doc/plans/future/countdown-warnings.md`
 - `doc/plans/future/mini-mode.md`

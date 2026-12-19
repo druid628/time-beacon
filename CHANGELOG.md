@@ -7,16 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-19
+
 ### Added
 
 - Weekly Dependabot updates for NuGet packages and GitHub Actions, with minor and patch updates
   grouped by ecosystem and major updates kept separate for review.
 - Repository-wide CODEOWNERS configuration defining default reviewers for proposed changes.
+- Daily and manual GitHub Release update checks, a calm update-available action, cancellable
+  downloads, and in-place per-user installer handoff.
+- Release Drafter automation that maintains a categorized patch release draft from changes merged
+  into `main` without publishing it automatically.
 
 ### Changed
 
 - Opened the TimeBeacon source repository to the public to support broader use and community
   contribution.
+- Documented the updater's narrow GitHub-only network exception and made automatic daily checks
+  user-controllable.
+
+### Security
+
+- Require trusted GitHub URLs, expected installer name and size, and GitHub-provided SHA-256 digest
+  verification before a downloaded update installer can run.
 
 ## [v0.3.0] (13 Dec. 2026)
 
@@ -85,4 +98,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected saved widget positions that would otherwise appear outside the current work area.
 - Removed legacy startup registration when TimeBeacon startup settings are reconciled.
 
-[Unreleased]: https://github.com/druid628/time-online-win/commits/main
+[Unreleased]: https://github.com/druid628/time-beacon/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/druid628/time-beacon/compare/v0.3.0...v0.3.1
+[v0.3.0]: https://github.com/druid628/time-beacon/releases/tag/v0.3.0

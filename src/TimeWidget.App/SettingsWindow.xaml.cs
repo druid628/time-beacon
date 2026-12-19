@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using TimeWidget.App.Persistence;
+using TimeWidget.App.Updates;
 using TimeWidget.Core.History;
 
 namespace TimeWidget.App;
@@ -10,15 +13,36 @@ internal sealed record HistoryDisplayRow(string DayText, string DurationText);
 
 public partial class SettingsWindow : Window
 {
-    internal SettingsWindow(AppSettings settings, IReadOnlyList<DailyTotal> history)
+    private readonly Func<Task<UpdateCheckResult>> _checkForUpdates;
+    private readonly Func<UpdateRelease, Window, Task> _installUpdate;
+    private UpdateRelease? _availableUpdate;
+
+    internal SettingsWindow(
+        AppSettings settings,
+        IReadOnlyList<DailyTotal> history,
+        bool showUpdateControls,
+        UpdateRelease? availableUpdate,
+        Func<Task<UpdateCheckResult>> checkForUpdates,
+        Func<UpdateRelease, Window, Task> installUpdate)
     {
         InitializeComponent();
+
+        _checkForUpdates = checkForUpdates;
+        _installUpdate = installUpdate;
+        _availableUpdate = availableUpdate;
 
         StartWithWindowsCheckBox.IsChecked = settings.StartWithWindows;
         SelectByTag(IdleThresholdComboBox, settings.IdleThresholdMinutes.ToString(CultureInfo.InvariantCulture));
         SelectByTag(ShortcutComboBox, settings.ShortcutKey);
         SelectByTag(ThemeComboBox, settings.Theme);
         Use24HourCheckBox.IsChecked = settings.Use24HourTime;
+        AutomaticUpdateChecksCheckBox.IsChecked = settings.CheckForUpdatesAutomatically;
+        AutomaticUpdateChecksCheckBox.Visibility = showUpdateControls
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        CurrentVersionText.Text = $"Current version: {GitHubUpdateService.CurrentVersion}";
+        UpdatesPanel.Visibility = showUpdateControls ? Visibility.Visible : Visibility.Collapsed;
+        ShowAvailableUpdate();
 
         HistoryList.ItemsSource = history
             .OrderByDescending(item => item.Day)
@@ -44,7 +68,8 @@ public partial class SettingsWindow : Window
                 CultureInfo.InvariantCulture),
             ShortcutKey = SelectedTag(ShortcutComboBox),
             Theme = SelectedTag(ThemeComboBox),
-            Use24HourTime = Use24HourCheckBox.IsChecked == true
+            Use24HourTime = Use24HourCheckBox.IsChecked == true,
+            CheckForUpdatesAutomatically = AutomaticUpdateChecksCheckBox.IsChecked == true
         };
         DialogResult = true;
     }
@@ -67,6 +92,60 @@ public partial class SettingsWindow : Window
             DeleteHistoryRequested = true;
             HistoryList.ItemsSource = Array.Empty<HistoryDisplayRow>();
         }
+    }
+
+    private async void OnCheckForUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        CheckForUpdatesButton.IsEnabled = false;
+        InstallUpdateButton.Visibility = Visibility.Collapsed;
+        UpdateStatusText.Text = "Checking GitHub for updates…";
+
+        try
+        {
+            var result = await _checkForUpdates();
+            _availableUpdate = result.Release;
+            if (result.Status == UpdateCheckStatus.UpToDate)
+            {
+                UpdateStatusText.Text = "TimeBeacon is up to date.";
+            }
+            else
+            {
+                ShowAvailableUpdate();
+            }
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
+        {
+            UpdateStatusText.Text =
+                "TimeBeacon couldn't check for updates. Check the internet connection and try again later.";
+        }
+        finally
+        {
+            CheckForUpdatesButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnInstallUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate is null)
+        {
+            return;
+        }
+
+        InstallUpdateButton.IsEnabled = false;
+        await _installUpdate(_availableUpdate, this);
+        InstallUpdateButton.IsEnabled = true;
+    }
+
+    private void ShowAvailableUpdate()
+    {
+        if (_availableUpdate is null)
+        {
+            return;
+        }
+
+        UpdateStatusText.Text = $"TimeBeacon {_availableUpdate.Version} is available.";
+        InstallUpdateButton.Visibility = Visibility.Visible;
     }
 
     private static void SelectByTag(ComboBox comboBox, string tag)

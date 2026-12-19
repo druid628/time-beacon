@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -8,11 +10,13 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using TimeWidget.App.Persistence;
+using TimeWidget.App.Updates;
 using TimeWidget.Core.Countdown;
 using TimeWidget.Core.History;
 using TimeWidget.Core.Power;
 using TimeWidget.Core.ScreenTime;
 using TimeWidget.Core.TimeAwareness;
+using TimeWidget.Core.Updates;
 
 namespace TimeWidget.App;
 
@@ -36,6 +40,7 @@ public partial class MainWindow : Window
     private readonly CountdownTimer _countdown = new();
     private readonly AppStateStore _stateStore = new();
     private readonly AppSettingsStore _settingsStore = new();
+    private readonly GitHubUpdateService _updateService = new();
     private readonly DailyHistoryLedger _history;
     private readonly TimeReflectionLedger _reflections;
     private TimeSpan _lastMonotonicElapsed;
@@ -55,6 +60,8 @@ public partial class MainWindow : Window
     private Guid? _submittedReflectionId;
     private AppSettings _settings;
     private uint? _registeredHotkeyKey;
+    private UpdateRelease? _pendingUpdate;
+    private Task<UpdateCheckResult>? _activeUpdateCheck;
 
     public MainWindow()
     {
@@ -136,6 +143,7 @@ public partial class MainWindow : Window
             ShowExpiredAlert();
         }
         ReturnToDesktopLevel();
+        _ = CheckForUpdatesIfDueAsync();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -269,6 +277,7 @@ public partial class MainWindow : Window
             : Visibility.Collapsed;
         ShortcutHelpText.Text =
             $"Press Ctrl+Alt+{_settings.ShortcutKey} to check this widget from anywhere.";
+        RefreshUpdateAvailability();
     }
 
     private void OnPresetTimerClick(object sender, RoutedEventArgs e)
@@ -540,7 +549,14 @@ public partial class MainWindow : Window
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
-        var window = new SettingsWindow(_settings, _history.Entries)
+        var timerInactive = _countdown.Snapshot.Status == CountdownStatus.None;
+        var window = new SettingsWindow(
+            _settings,
+            _history.Entries,
+            timerInactive,
+            timerInactive ? _pendingUpdate : null,
+            CheckForUpdatesNowAsync,
+            DownloadAndInstallUpdateAsync)
         {
             Owner = this
         };
@@ -553,7 +569,8 @@ public partial class MainWindow : Window
         _settings = updated with
         {
             WidgetLeft = _settings.WidgetLeft,
-            WidgetTop = _settings.WidgetTop
+            WidgetTop = _settings.WidgetTop,
+            LastUpdateCheckUtc = _settings.LastUpdateCheckUtc
         };
 
         StartupManager.SetEnabled(_settings.StartWithWindows);
@@ -581,6 +598,146 @@ public partial class MainWindow : Window
         SaveState();
         Render(_screenTime.Snapshot());
         ObservePower();
+    }
+
+    private async void OnUpdateAvailableClick(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is not null)
+        {
+            await DownloadAndInstallUpdateAsync(_pendingUpdate, this);
+        }
+    }
+
+    private async Task CheckForUpdatesIfDueAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (!UpdatePolicy.IsAutomaticCheckDue(
+                _settings.CheckForUpdatesAutomatically,
+                _settings.LastUpdateCheckUtc,
+                now))
+        {
+            return;
+        }
+
+        try
+        {
+            await CheckForUpdatesNowAsync();
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
+        {
+            // Automatic checks are quiet. A manual check in Settings explains connection failures.
+        }
+    }
+
+    private async Task<UpdateCheckResult> CheckForUpdatesNowAsync()
+    {
+        if (_activeUpdateCheck is not null)
+        {
+            return await _activeUpdateCheck;
+        }
+
+        _settings = _settings with { LastUpdateCheckUtc = DateTimeOffset.UtcNow };
+        SaveSettings();
+        _activeUpdateCheck = _updateService.CheckAsync(CancellationToken.None);
+
+        try
+        {
+            var result = await _activeUpdateCheck;
+            _pendingUpdate = result.Release;
+            RefreshUpdateAvailability();
+            return result;
+        }
+        finally
+        {
+            _activeUpdateCheck = null;
+        }
+    }
+
+    private void RefreshUpdateAvailability()
+    {
+        var safeToShow = UpdatePolicy.CanPresentUpdate(
+            _sessionAvailable,
+            _countdown.Snapshot.Status == CountdownStatus.None);
+        UpdateAvailableButton.Visibility = safeToShow && _pendingUpdate is not null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private async Task DownloadAndInstallUpdateAsync(UpdateRelease release, Window owner)
+    {
+        if (_countdown.Snapshot.Status != CountdownStatus.None || !_sessionAvailable)
+        {
+            RefreshUpdateAvailability();
+            return;
+        }
+
+        var confirmation = MessageBox.Show(
+            owner,
+            $"Download and install TimeBeacon {release.Version}?\n\n" +
+            "TimeBeacon will close, install the update, and open again. " +
+            "Windows may show an unknown-publisher notice until release signing is configured.",
+            "Update TimeBeacon",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+        if (confirmation != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var progressWindow = new UpdateDownloadWindow { Owner = owner };
+        var ownerWasEnabled = owner.IsEnabled;
+        owner.IsEnabled = false;
+        progressWindow.Show();
+
+        try
+        {
+            var progress = new Progress<double>(progressWindow.ReportProgress);
+            var installerPath = await _updateService.DownloadInstallerAsync(
+                release,
+                progress,
+                progressWindow.CancellationToken);
+
+            if (_countdown.Snapshot.Status != CountdownStatus.None || !_sessionAvailable)
+            {
+                return;
+            }
+
+            SaveState();
+            SaveSettings();
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = installerPath,
+                Arguments = "/SILENT /CLOSEAPPLICATIONS /NORESTART /CURRENTUSER /TIMEBEACONUPDATE",
+                UseShellExecute = true
+            });
+            Application.Current.Shutdown();
+        }
+        catch (OperationCanceledException)
+        {
+            // Canceling a download is a normal, reversible user action.
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or IOException or InvalidDataException or
+                UnauthorizedAccessException or Win32Exception)
+        {
+            MessageBox.Show(
+                owner,
+                "TimeBeacon couldn't download or verify the update. Nothing was installed. " +
+                "Please check the connection and try again later.",
+                "Update not installed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        finally
+        {
+            if (progressWindow.IsVisible)
+            {
+                progressWindow.Close();
+            }
+
+            owner.IsEnabled = ownerWasEnabled;
+        }
     }
 
     private void RestorePosition()

@@ -37,9 +37,25 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeWidget"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\TimeBeacon.exe"; Description: "Open TimeBeacon"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\TimeBeacon.exe"; Description: "Open TimeBeacon"; Flags: nowait postinstall skipifsilent; Check: not IsTimeBeaconUpdate
+Filename: "{app}\TimeBeacon.exe"; Flags: nowait; Check: IsTimeBeaconUpdate
 
 [Code]
+function IsTimeBeaconUpdate: Boolean;
+var
+  Index: Integer;
+begin
+  Result := False;
+  for Index := 1 to ParamCount do
+  begin
+    if CompareText(ParamStr(Index), '/TIMEBEACONUPDATE') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDirectory: string;
