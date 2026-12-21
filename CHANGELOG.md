@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Restored Release Drafter after the version 8 upgrade by using its namespaced change-template
+  variables.
+
 ## [0.3.1] - 2026-12-19
 
 ### Added
